@@ -46,6 +46,10 @@ td{padding:7px 6px;border-top:1px solid var(--rule);vertical-align:top}
 .small{font-size:13px;color:var(--muted)}
 .small p{margin:0 0 6px;white-space:pre-line}
 .signarea{background:#fff}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.photos figure{margin:0}
+.photos img{width:100%;height:auto;border:1px solid var(--rule);border-radius:3px;display:block}
+.photos figcaption{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
 .pad{position:relative;border:2px solid var(--accent);background:var(--sign);border-radius:4px;height:160px;touch-action:none}
 .pad canvas{width:100%;height:100%;display:block;cursor:crosshair}
 .pad .tag{position:absolute;left:10px;top:8px;font:700 14px var(--display);letter-spacing:.1em;color:#5a4500;pointer-events:none}
@@ -111,6 +115,8 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
       <p id="notes"></p>
       <p id="terms"></p>
     </section>
+
+    <section id="photoSec" hidden><h2>Photos</h2><div class="photos" id="photos"></div></section>
 
     <section class="signarea" id="signSec" hidden>
       <h2 id="apprH">Approve and sign</h2>
@@ -198,6 +204,12 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
     $('apprH').textContent=m==='Change order'?'Approve this change':'Approve and sign';
     $('apprP').textContent=doc.approvalText||'';
     $('agreeText').textContent=m==='Change order'?'I approve the added or changed work and price change above.':'I approve the scope of work and pricing above.';
+    var ph=(doc.photos||[]).filter(function(p){return p&&/^data:image\/jpeg;base64,/.test(p.data||'')});
+    if(ph.length){
+      var box=$('photos');box.textContent='';
+      ph.forEach(function(p){var f=document.createElement('figure'),im=document.createElement('img'),c=document.createElement('figcaption');im.src=p.data;im.alt=p.name||'Job photo';c.textContent=p.name||'';f.appendChild(im);f.appendChild(c);box.appendChild(f)});
+      $('photoSec').hidden=false;
+    }
     $('docView').hidden=false;
   }
 
@@ -305,6 +317,21 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
     font('normal',9.5);if(con.name)pdf.text(con.name,L+262,cy+24);if(con.dateText)pdf.text(con.dateText,L+422,cy+24);
     y=cy+50;ensure(14);font('normal',8,110);
     pdf.text('Signed electronically through Icon Electric on '+new Date(data.signed_at||Date.now()).toLocaleString('en-US',{dateStyle:'long',timeStyle:'short'})+'.',L,y);
+    var ph=(doc.photos||[]).filter(function(p){return p&&/^data:image\/jpeg;base64,/.test(p.data||'')});
+    if(ph.length){
+      pdf.addPage();y=40;label('Photos');y+=4;
+      var cw=(W-14)/2,col=0,rowH=0;
+      ph.forEach(function(p){
+        var dims={w:1,h:1};try{dims=pdf.getImageProperties(p.data);dims={w:dims.width,h:dims.height}}catch(_){}
+        var h=Math.min(cw*dims.h/dims.w,300),w=h*dims.w/dims.h;
+        if(col===0&&y+h+16>BOTTOM){pdf.addPage();y=40}
+        var x=L+col*(cw+14);
+        try{pdf.addImage(p.data,'JPEG',x,y,w,h)}catch(_){}
+        font('normal',7.5,90);pdf.text(pdf.splitTextToSize(p.name||'',cw)[0]||'',x,y+h+9);
+        rowH=Math.max(rowH,h+18);
+        if(col===1){y+=rowH;rowH=0;col=0}else col=1;
+      });
+    }
     var n=pdf.getNumberOfPages();
     for(var i=1;i<=n;i++){pdf.setPage(i);font('normal',7.5,120);pdf.text('Icon Electric   |   '+m+' '+no+'   |   Signed',L,774);pdf.text('Page '+i+' of '+n,R,774,{align:'right'})}
     return pdf;
