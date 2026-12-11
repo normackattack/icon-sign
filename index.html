@@ -34,7 +34,8 @@ h2{margin:0 0 10px;font:600 16px/1 var(--display);letter-spacing:.12em;text-tran
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
 .two p{margin:0;white-space:pre-line}
 .tablewrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:420px}
+table{width:100%;border-collapse:collapse}
+.sub{display:none;font-size:13px;color:var(--muted);font-family:var(--mono)}
 th{font:600 13px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:0 6px 8px}
 td{padding:7px 6px;border-top:1px solid var(--rule);vertical-align:top}
 .n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -69,6 +70,8 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
   .two{grid-template-columns:1fr}
   .band,section,.msg,.foot{padding-left:14px;padding-right:14px}
   .kind{text-align:left}
+  .qp{display:none}
+  .sub{display:block}
 }
 </style>
 </head>
@@ -95,7 +98,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
     <section>
       <h2>Work and pricing</h2>
       <div class="tablewrap"><table>
-        <thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Price each</th><th class="n">Total</th></tr></thead>
+        <thead><tr><th>Item</th><th class="n qp">Qty</th><th class="n qp">Price each</th><th class="n">Total</th></tr></thead>
         <tbody id="items"></tbody>
       </table></div>
       <div class="totals" id="totals"></div>
@@ -172,7 +175,9 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
     var tb=$('items');tb.textContent='';
     (doc.items||[]).forEach(function(it){
       var tr=document.createElement('tr');
-      [it.d||'-',String(it.q),fmt.format(num(it.p)),fmt.format(num(it.t))].forEach(function(v,i){var td=document.createElement('td');td.textContent=v;if(i)td.className='n';tr.appendChild(td)});
+      var td0=document.createElement('td');td0.textContent=it.d||'-';
+      var sub=document.createElement('span');sub.className='sub';sub.textContent=it.q+' x '+fmt.format(num(it.p));td0.appendChild(sub);tr.appendChild(td0);
+      [String(it.q),fmt.format(num(it.p)),fmt.format(num(it.t))].forEach(function(v,i){var td=document.createElement('td');td.textContent=v;td.className=i<2?'n qp':'n';tr.appendChild(td)});
       tb.appendChild(tr);
     });
     if(!(doc.items||[]).length){var tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent='No line items listed.';tr.appendChild(td);tb.appendChild(tr)}
