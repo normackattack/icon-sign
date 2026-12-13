@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Icon Electric</title>
+<style>
+:root{--ink:#1d1d1b;--muted:#5d5d58;--accent:#b8860b;--page:#f2f0ea;--paper:#fbfaf6;--rule:#d8d4c8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px 14px}
+main{max-width:480px;margin:0 auto;background:var(--paper);border:1px solid var(--rule);border-top:4px solid var(--accent);padding:20px}
+h1{margin:0 0 4px;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+p{margin:0 0 14px;color:var(--muted);font-size:14px}
+.btn{display:block;width:100%;text-align:center;text-decoration:none;font:600 16px system-ui,sans-serif;padding:14px;border-radius:4px;border:1px solid var(--ink);color:var(--ink);background:none;margin-top:10px;cursor:pointer}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.box{margin-top:16px;border-top:1px solid var(--rule);padding-top:12px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.box b{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-top:8px}
+#st{font-size:13px;color:var(--muted);min-height:18px;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Icon Electric</h1>
+  <p>Tap Open in Outlook. The message opens with the address, subject and text filled in. Check the From line before you send.</p>
+  <a class="btn primary" id="app" href="#">Open in Outlook</a>
+  <a class="btn" id="mail" href="#">Open in Mail</a>
+  <button type="button" class="btn" id="copy">Copy message</button>
+  <div id="st" role="status" aria-live="polite"></div>
+  <div class="box" id="prev"></div>
+</main>
+<script>
+(function(){
+  // Message details come only in the part of the address after #. That part is never sent to the web server.
+  var h=new URLSearchParams(location.hash.slice(1));
+  var to=h.get('to')||'',su=h.get('su')||'',b=h.get('b')||'';
+  history.replaceState(null,'',location.pathname);
+  var q='subject='+encodeURIComponent(su)+'&body='+encodeURIComponent(b);
+  document.getElementById('app').href='ms-outlook://compose?to='+encodeURIComponent(to)+'&'+q;
+  document.getElementById('mail').href='mailto:'+encodeURIComponent(to)+'?'+q;
+  var prev=document.getElementById('prev');
+  [['To',to],['Subject',su],['Message',b]].forEach(function(r){
+    var k=document.createElement('b');k.textContent=r[0];prev.appendChild(k);
+    prev.appendChild(document.createTextNode(r[1]||'(empty)'));
+  });
+  document.getElementById('copy').addEventListener('click',function(){
+    var t=b,st=document.getElementById('st');
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){st.textContent='Message copied.'},function(){st.textContent='Could not copy. Press and hold the message below to copy it.'});
+  });
+  if(!to&&!su&&!b){document.querySelector('p').textContent='No message found. Go back to the work order and press Open in Outlook app again.'}
+})();
+</script>
+</body>
+</html>
