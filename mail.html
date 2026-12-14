@@ -36,7 +36,11 @@ p{margin:0 0 14px;color:var(--muted);font-size:14px}
   var to=h.get('to')||'',su=h.get('su')||'',b=h.get('b')||'';
   history.replaceState(null,'',location.pathname);
   var q='subject='+encodeURIComponent(su)+'&body='+encodeURIComponent(b);
-  document.getElementById('app').href='ms-outlook://compose?to='+encodeURIComponent(to)+'&'+q;
+  var android=/Android/i.test(navigator.userAgent);
+  // Android: open the Outlook app by package with a mailto message. iPhone: Outlook's own link.
+  document.getElementById('app').href=android
+    ?'intent:'+encodeURIComponent(to)+'?'+q+'#Intent;scheme=mailto;action=android.intent.action.SENDTO;package=com.microsoft.office.outlook;end'
+    :'ms-outlook://compose?to='+encodeURIComponent(to)+'&'+q;
   document.getElementById('mail').href='mailto:'+encodeURIComponent(to)+'?'+q;
   var prev=document.getElementById('prev');
   [['To',to],['Subject',su],['Message',b]].forEach(function(r){
