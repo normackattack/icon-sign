@@ -41,6 +41,7 @@ td{padding:7px 6px;border-top:1px solid var(--rule);vertical-align:top}
 .n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
 .totals{margin:14px 0 0 auto;width:min(100%,320px);display:grid;grid-template-columns:1fr auto;gap:5px 12px}
 .totals .grand{border-top:2px solid var(--ink);padding-top:6px;font:700 20px var(--display);letter-spacing:.06em;text-transform:uppercase}
+.totals .mat{font-weight:700}
 .totals .grand.n{font:700 19px var(--mono)}
 .note{font-weight:600;margin:12px 0 0}
 .small{font-size:13px;color:var(--muted)}
@@ -198,6 +199,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
     row('Subtotal',fmt.format(num(doc.subtotal)));
     if(num(doc.taxPct))row('Sales tax ('+num(doc.taxPct)+'%)',fmt.format(num(doc.tax)));
     row('Total',fmt.format(num(doc.total)),'grand');
+    if(doc.matTbd)row('Plus materials','TBD','mat');
     if(num(doc.deposit)){row('Deposit received','-'+fmt.format(num(doc.deposit)));row('Balance due',fmt.format(num(doc.balance)))}
     $('modeNote').textContent=doc.modeNote||'';
     $('stdExcl').textContent='Exclusions: '+(doc.stdExcl||'');
@@ -209,7 +211,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
     $('conLine').textContent=[con.name,con.dateText].filter(Boolean).join('  |  ');
     $('apprH').textContent=m==='Change order'?'Approve this change':'Approve and sign';
     $('apprP').textContent=doc.approvalText||'';
-    $('agreeText').textContent=m==='Change order'?'I approve the added or changed work and price change above.':'I approve the scope of work and pricing above.';
+    $('agreeText').textContent=(m==='Change order'?'I approve the added or changed work and price change above.':'I approve the scope of work and pricing above.')+(doc.matTbd?' I understand material cost is not included and will be billed in addition.':'');
     var ph=(doc.photos||[]).filter(function(p){return p&&/^data:image\/jpeg;base64,/.test(p.data||'')});
     if(ph.length){
       var box=$('photos');box.textContent='';
@@ -338,6 +340,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
     tl.forEach(function(t){font('normal',9.5);pdf.text(t[0],R-100,y,{align:'right'});pdf.text(t[1],R-5,y,{align:'right'});y+=12});
     pdf.setDrawColor(20);pdf.setLineWidth(1);pdf.line(R-200,y-8,R,y-8);y+=4;
     font('bold',11.5);pdf.text('TOTAL',R-100,y,{align:'right'});pdf.text(fmt.format(num(doc.total)),R-5,y,{align:'right'});y+=14;
+    if(doc.matTbd){font('bold',10);pdf.text('Plus materials',R-100,y,{align:'right'});pdf.text('TBD',R-5,y,{align:'right'});y+=13}
     if(num(doc.deposit)){
       font('normal',9.5);pdf.text('Deposit received',R-100,y,{align:'right'});pdf.text('-'+fmt.format(num(doc.deposit)),R-5,y,{align:'right'});y+=12;
       font('bold',10);pdf.text('Balance due',R-100,y,{align:'right'});pdf.text(fmt.format(num(doc.balance)),R-5,y,{align:'right'});y+=12;
