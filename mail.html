@@ -8,6 +8,7 @@
 <style>
 :root{--ink:#1d1d1b;--muted:#5d5d58;--accent:#b8860b;--page:#f2f0ea;--paper:#fbfaf6;--rule:#d8d4c8}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px 14px}
 main{max-width:480px;margin:0 auto;background:var(--paper);border:1px solid var(--rule);border-top:4px solid var(--accent);padding:20px}
 h1{margin:0 0 4px;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
@@ -25,6 +26,7 @@ p{margin:0 0 14px;color:var(--muted);font-size:14px}
   <p>Tap Open in Outlook. The message opens with the address, subject and text filled in. Check the From line before you send.</p>
   <a class="btn primary" id="app" href="#">Open in Outlook</a>
   <a class="btn" id="mail" href="#">Open in Mail</a>
+  <button type="button" class="btn" id="share" hidden>Share to Outlook</button>
   <button type="button" class="btn" id="copy">Copy message</button>
   <div id="st" role="status" aria-live="polite"></div>
   <div class="box" id="prev"></div>
@@ -37,9 +39,9 @@ p{margin:0 0 14px;color:var(--muted);font-size:14px}
   history.replaceState(null,'',location.pathname);
   var q='subject='+encodeURIComponent(su)+'&body='+encodeURIComponent(b);
   var android=/Android/i.test(navigator.userAgent);
-  // Android: open the Outlook app by package with a mailto message. iPhone: Outlook's own link.
+  // Android: Outlook only opens from a browser through a normal mail link. iPhone: Outlook's own link.
   document.getElementById('app').href=android
-    ?'intent:'+encodeURIComponent(to)+'?'+q+'#Intent;scheme=mailto;action=android.intent.action.SENDTO;package=com.microsoft.office.outlook;end'
+    ?'mailto:'+to.replace(/[^\w.@+-]/g,'')+'?'+q
     :'ms-outlook://compose?to='+encodeURIComponent(to)+'&'+q;
   document.getElementById('mail').href='mailto:'+encodeURIComponent(to)+'?'+q;
   var prev=document.getElementById('prev');
@@ -51,6 +53,20 @@ p{margin:0 0 14px;color:var(--muted);font-size:14px}
     var t=b,st=document.getElementById('st');
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){st.textContent='Message copied.'},function(){st.textContent='Could not copy. Press and hold the message below to copy it.'});
   });
+  if(android){
+    document.getElementById('mail').hidden=true;
+    document.querySelector('p').textContent='Tap Open in Outlook. If your phone asks which app to use, pick Outlook and tap Always. The message opens with the address, subject and text filled in. Check the From line before you send.';
+  }
+  if(navigator.share){
+    var sh=document.getElementById('share');sh.hidden=false;
+    sh.addEventListener('click',function(){
+      var st=document.getElementById('st');
+      (navigator.clipboard?navigator.clipboard.writeText(to):Promise.resolve()).catch(function(){}).then(function(){
+        st.textContent=to?'Address copied. Paste it into the To line.':'';
+        return navigator.share({title:su,text:b});
+      }).catch(function(){});
+    });
+  }
   if(!to&&!su&&!b){document.querySelector('p').textContent='No message found. Go back to the work order and press Open in Outlook app again.'}
 })();
 </script>
