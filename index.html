@@ -49,6 +49,10 @@ td{padding:7px 6px;border-top:1px solid var(--rule);vertical-align:top}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .photos figure{margin:0}
 .photos img{width:100%;height:auto;border:1px solid var(--rule);border-radius:3px;display:block}
+.files{display:flex;flex-direction:column;gap:8px}
+.files .file{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--rule);border-radius:3px;padding:10px 12px}
+.files .file b{flex:1 1 200px;font-weight:600;overflow-wrap:anywhere}
+.files .file span{font-size:12px;color:var(--muted)}
 .photos figcaption{font-size:12px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
 .pad{position:relative;border:2px solid var(--accent);background:var(--sign);border-radius:4px;height:160px;touch-action:none}
 .pad canvas{width:100%;height:100%;display:block;cursor:crosshair}
@@ -117,6 +121,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
     </section>
 
     <section id="photoSec" hidden><h2>Photos</h2><div class="photos" id="photos"></div></section>
+    <section id="fileSec" hidden><h2>Documents</h2><div class="files" id="files"></div></section>
 
     <section class="signarea" id="signSec" hidden>
       <h2 id="apprH">Approve and sign</h2>
@@ -145,6 +150,7 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 (function(){
   var SUPABASE_URL='https://pznqznmomreivwtxuwxf.supabase.co';
@@ -210,7 +216,44 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
       ph.forEach(function(p){var f=document.createElement('figure'),im=document.createElement('img'),c=document.createElement('figcaption');im.src=p.data;im.alt=p.name||'Job photo';c.textContent=p.name||'';f.appendChild(im);f.appendChild(c);box.appendChild(f)});
       $('photoSec').hidden=false;
     }
+    var fl=(doc.files||[]).filter(function(f){return f&&typeof f.idx==='number'});
+    if(fl.length){
+      var fb=$('files');fb.textContent='';
+      fl.forEach(function(f){
+        var row=document.createElement('div');row.className='file';
+        var nm=document.createElement('b');nm.textContent=f.name||'Document';
+        var bt=document.createElement('button');bt.type='button';bt.className='btn';bt.textContent='Open';
+        var st=document.createElement('span');
+        bt.addEventListener('click',async function(){
+          bt.disabled=true;st.textContent='Loading...';
+          try{
+            var bytes=await fileBytes(f.idx);
+            saveBlob(new Blob([bytes],{type:'application/pdf'}),f.name||'Document.pdf');
+            st.textContent='';
+          }catch(_){st.textContent='Could not open this document. Reload the page and try again.'}
+          bt.disabled=false;
+        });
+        row.appendChild(nm);row.appendChild(bt);row.appendChild(st);fb.appendChild(row);
+      });
+      $('fileSec').hidden=false;
+    }
     $('docView').hidden=false;
+  }
+
+  /* ---------- shared documents (PDFs) ---------- */
+  var fileCache={};
+  async function fileBytes(idx){
+    if(fileCache[idx])return fileCache[idx];
+    var r=await rpc('get_sign_file',{p_token:token,p_idx:idx});
+    if(!r||!r.data)throw new Error('missing');
+    var bin=atob(r.data),u=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    fileCache[idx]=u;return u;
+  }
+  function saveBlob(blob,name){
+    var u=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(u)},60000);
   }
 
   function showSigned(){
@@ -336,12 +379,25 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
     for(var i=1;i<=n;i++){pdf.setPage(i);font('normal',7.5,120);pdf.text('Icon Electric   |   '+m+' '+no+'   |   Signed',L,774);pdf.text('Page '+i+' of '+n,R,774,{align:'right'})}
     return pdf;
   }
-  $('download').addEventListener('click',function(){
+  $('download').addEventListener('click',async function(){
+    var b=this;
     try{
       var pdf=buildPDF(),nm=(doc.client&&doc.client.name||'').replace(/[^A-Za-z0-9 ]+/g,'').trim();
-      pdf.save('Icon Electric '+(doc.mode||'Estimate')+' '+(doc.jobNo||'')+(nm?' '+nm:'')+' signed.pdf');
-      $('dlState').textContent='';
+      var fname='Icon Electric '+(doc.mode||'Estimate')+' '+(doc.jobNo||'')+(nm?' '+nm:'')+' signed.pdf';
+      var fl=(doc.files||[]).filter(function(f){return f&&typeof f.idx==='number'});
+      if(!fl.length||!window.PDFLib){pdf.save(fname);$('dlState').textContent=fl.length?'The documents could not be added. Download them from the Documents section.':'';return}
+      b.disabled=true;$('dlState').textContent='Adding the documents...';
+      var out=await PDFLib.PDFDocument.load(pdf.output('arraybuffer')),miss=0;
+      for(var i=0;i<fl.length;i++){
+        try{
+          var src=await PDFLib.PDFDocument.load(await fileBytes(fl[i].idx),{ignoreEncryption:true});
+          (await out.copyPages(src,src.getPageIndices())).forEach(function(pg){out.addPage(pg)});
+        }catch(_){miss++}
+      }
+      saveBlob(new Blob([await out.save()],{type:'application/pdf'}),fname);
+      $('dlState').textContent=miss?miss+' document'+(miss===1?' was':'s were')+' left out. Download '+(miss===1?'it':'them')+' from the Documents section.':'';
     }catch(_){$('dlState').textContent='Could not make the PDF. Reload the page and try again.'}
+    b.disabled=false;
   });
 
   /* ---------- start ---------- */
