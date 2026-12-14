@@ -346,11 +346,11 @@ input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:#fff7cf
 
   /* ---------- start ---------- */
   async function start(){
-    if(!/^[a-f0-9]{32,64}$/.test(token)){status('bad','Link not complete','This link is missing part of its address. Open it again from the email Icon Electric sent you.');$('kind').textContent='Icon Electric';return}
+    if(!/^[a-f0-9]{32,64}$/.test(token)){status('bad','Link not complete','This link is missing part of its address. Open it again from the email Icon Electric sent you.');$('kind').parentNode.style.display='none';return}
     try{data=await rpc('get_sign_request',{p_token:token})}
-    catch(_){status('bad','Could not load','The document could not be loaded. Check your internet connection and reload this page. If it still fails, call 812-913-8830.');$('kind').textContent='Icon Electric';return}
-    if(!data||data.status==='missing'){status('bad','Link not found','This signing link does not exist. Open it again from the email Icon Electric sent you.');$('kind').textContent='Icon Electric';return}
-    if(data.status==='void'){status('bad','Link replaced','Icon Electric sent a newer version of job '+(data.job_no||'')+'. Use the link in the newest email.');$('kind').textContent='Icon Electric';return}
+    catch(_){status('bad','Could not load','The document could not be loaded. Check your internet connection and reload this page. If it still fails, call 812-913-8830.');$('kind').parentNode.style.display='none';return}
+    if(!data||data.status==='missing'){status('bad','Link not found','This signing link does not exist. Open it again from the email Icon Electric sent you.');$('kind').parentNode.style.display='none';return}
+    if(data.status==='void'){status('bad','Link replaced','Icon Electric sent a newer version of job '+(data.job_no||'')+'. Use the link in the newest email.');$('kind').parentNode.style.display='none';return}
     doc=data.doc||{};render();
     if(data.status==='signed'){showSigned();status('ok','Already signed','This document was signed on '+longDate(data.signer_date)+'. You can download a copy below.')}
     else if(doc.mode==='Invoice'){$('status').hidden=true}
